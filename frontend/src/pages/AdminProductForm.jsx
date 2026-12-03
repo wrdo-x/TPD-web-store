@@ -25,26 +25,7 @@ export default function AdminProductForm() {
     const controller = new AbortController();
     const loadCategories = async () => {
       try {
-        const response = await api.get("/products", {
-          params: { page: 1, limit: 100 },
-          signal: controller.signal,
-        });
-        if (controller.signal.aborted) return;
-        const items = response.data?.items;
-        if (!Array.isArray(items))
-          throw new Error("Некорректный ответ сервера.");
-
-        const categoryMap = new Map();
-        items.forEach((product) => {
-          if (product.category_id != null && product.category_name) {
-            categoryMap.set(String(product.category_id), {
-              id: String(product.category_id),
-              name: product.category_name,
-            });
-          }
-        });
-
-        const loadedCategories = Array.from(categoryMap.values());
+        const { data: loadedCategories } = await api.get("/categories", { signal: controller.signal });
         setCategories(loadedCategories);
 
         if (loadedCategories.length > 0) {
@@ -291,6 +272,8 @@ export default function AdminProductForm() {
             Категория *
           </label>
           <select
+            aria-label="Категория"
+            disabled={isLoadingCategories || !categories.length}
             name="category_id"
             value={form.category_id}
             onChange={handleChange}
@@ -303,12 +286,14 @@ export default function AdminProductForm() {
               </option>
             ))}
           </select>
+          {isLoadingCategories && <p>Загружаем категории…</p>}
+          {categoriesError && <p role="alert">{categoriesError} <Link className="underline" to="/admin/categories">Редактор категорий</Link></p>}
         </div>
 
         <div className="flex flex-col gap-3 border-t border-[#eeeae4] pt-6 sm:flex-row">
           <button
             type="submit"
-            disabled={isSubmitting}
+            disabled={isSubmitting || !categories.length}
             className="rounded-lg bg-[#292929] px-6 py-3 text-sm font-medium text-white hover:bg-[#45413c] disabled:opacity-50"
           >
             {isSubmitting ? "Добавление..." : "Добавить товар"}

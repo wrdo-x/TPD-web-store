@@ -3,15 +3,19 @@ import {
   Link,
   useLocation,
   useNavigate,
+  useMatch,
 } from "react-router-dom";
 
 import api from "../api";
+import AdminCategories from "./AdminCategories";
+import AdminProductEdit from "./AdminProductEdit";
 import AdminProducts from "./AdminProducts";
 import AdminProductForm from "./AdminProductForm";
 
 const navigationItems = [
   { label: "Обзор", to: "/admin", icon: "▦" },
   { label: "Товары", to: "/admin/products", icon: "◇" },
+  { label: "Категории", to: "/admin/categories", icon: "≡" },
   { label: "Добавить товар", to: "/admin/products/new", icon: "+" },
 ];
 
@@ -100,6 +104,7 @@ function AdminActionCard({
 export default function AdminPanel() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const editRoute = useMatch("/admin/products/:id/edit");
 
   const [admin, setAdmin] = useState(null);
   const [status, setStatus] = useState("loading");
@@ -239,7 +244,11 @@ export default function AdminPanel() {
           <section aria-label="Содержимое панели администратора">
 
             {/* Список товаров */}
-            {pathname === "/admin/products" ? (
+            {editRoute ? (
+              <AdminProductEdit key={editRoute.params.id} id={editRoute.params.id} />
+            ) : pathname === "/admin/categories" ? (
+              <AdminCategories />
+            ) : pathname === "/admin/products" ? (
               <AdminProducts />
 
             ) : pathname === "/admin/products/new" ? (

@@ -1,31 +1,25 @@
 
 import { Link } from "react-router-dom";
 
-const categories = [
+import useCatalogData from "../hooks/useCatalogData";
+
+const categoryStyles = [
   {
-    number: "01",
-    title: "Верхняя одежда",
     description: "Куртки, пальто и жилеты",
     color: "bg-[#e8e1d8]",
     filter: "Куртки",
   },
   {
-    number: "02",
-    title: "Футболки",
     description: "Базовые модели на каждый день",
     color: "bg-[#dfe3df]",
     filter: "Футболки",
   },
   {
-    number: "03",
-    title: "Брюки",
     description: "Комфорт и свободный крой",
     color: "bg-[#e7e2dd]",
     filter: "Джинсы",
   },
   {
-    number: "04",
-    title: "Аксессуары",
     description: "Детали для завершения образа",
     color: "bg-[#e4e1da]",
     filter: "Аксессуары",
@@ -33,6 +27,7 @@ const categories = [
 ];
 
 export default function Home() {
+  const { data: categories, error, retry } = useCatalogData("/categories");
   return (
     <div className="bg-[#f8f7f4] text-[#292929]">
 
@@ -121,30 +116,33 @@ export default function Home() {
             </div>
 
             <span className="hidden text-sm text-gray-400 sm:block">
-              04 категории
+              {categories ? `Всего: ${categories.length}` : ""}
             </span>
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
 
-            {categories.map((category) => (
+            {error && <p role="alert">{error} <button onClick={retry} className="underline">Повторить</button></p>}
+            {categories?.map((category, index) => {
+              const style = categoryStyles.find(item => item.filter === category.name);
+              return (
               <Link
-                key={category.number}
-                to={`/catalog?category=${encodeURIComponent(category.filter)}`}
-                aria-label={`Перейти в категорию ${category.title}`}
-                className={`${category.color} group flex min-h-[230px] flex-col justify-between rounded-xl p-6 transition duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a18b72]`}
+                key={category.id}
+                to={`/catalog?category=${encodeURIComponent(category.slug)}`}
+                aria-label={`Перейти в категорию ${category.name}`}
+                className={`${style?.color || "bg-[#e8e1d8]"} group flex min-h-[230px] flex-col justify-between rounded-xl p-6 transition duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a18b72]`}
               >
                 <span className="text-sm text-gray-500">
-                  {category.number}
+                  {String(index + 1).padStart(2, "0")}
                 </span>
 
                 <div>
                   <h3 className="text-xl font-semibold">
-                    {category.title}
+                    {category.name}
                   </h3>
 
                   <p className="mt-2 text-sm text-gray-500">
-                    {category.description}
+                    {style?.description}
                   </p>
 
                   <span className="mt-5 inline-block text-xl transition-transform group-hover:translate-x-2">
@@ -152,7 +150,7 @@ export default function Home() {
                   </span>
                 </div>
               </Link>
-            ))}
+            );})}
 
           </div>
         </div>

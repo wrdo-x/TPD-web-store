@@ -268,7 +268,12 @@ export default function AdminProducts() {
                   </td>
 
                   {/* Действия */}
-                  <td className="px-4 py-4 text-right">
+                  <td className="whitespace-nowrap px-4 py-4 text-right">
+                    <Link to={`/admin/products/${product.id}/edit`}
+                      aria-label={`Изменить ${product.name}`}
+                      className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-100">
+                      Изменить
+                    </Link>
                     <button
                       type="button"
                       disabled={deletingId === product.id}

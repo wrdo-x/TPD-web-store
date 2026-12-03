@@ -6,6 +6,7 @@ const adminMiddleware = require("../middleware/adminMiddleware");
 const upload = require("../middleware/uploadMiddleware");
 
 router.get("/", productController.getProducts);
+router.get("/sizes", productController.getSizes);
 router.get("/:id", productController.getProductById);
 
 router.post(

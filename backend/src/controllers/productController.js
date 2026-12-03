@@ -7,10 +7,25 @@ const getFullImageUrl = (req, url) => {
   return `${req.protocol}://${req.get("host")}${url}`;
 };
 
+exports.getSizes = async (req, res) => {
+  try {
+    const rows = await db("product_sizes").distinct("size").orderBy("size");
+    res.json(rows.map((row) => row.size));
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: "Не удалось получить размеры." });
+  }
+};
+
 exports.getProducts = async (req, res) => {
   try {
     const { category, search, page = 1, limit = 12 } = req.query;
-    const offset = (page - 1) * limit;
+    const { size, minPrice, maxPrice, sort } = req.query;
+    if (![page, limit].every(value => Number.isSafeInteger(Number(value)) && Number(value) > 0) ||
+        [minPrice, maxPrice].some(value => value !== undefined && !/^\d+(\.\d{1,2})?$/.test(value)) ||
+        (minPrice !== undefined && maxPrice !== undefined && Number(minPrice) > Number(maxPrice))) {
+      return res.status(400).json({ error: "Проверьте номер страницы и диапазон цен." });
+    }
 
     let query = db("products")
       .join("categories", "products.category_id", "categories.id")
@@ -24,16 +39,26 @@ exports.getProducts = async (req, res) => {
       query = query.where("categories.slug", category);
     }
     if (search) {
-      query = query.where("products.name", "ilike", `%${search}%`);
+      query = query.whereRaw("strpos(lower(products.name), lower(?)) > 0", [search.trim()]);
     }
+
+    if (size) query.whereIn("products.id", db("product_sizes").select("product_id").where({ size }));
+    if (minPrice !== undefined) query.where("products.price", ">=", minPrice);
+    if (maxPrice !== undefined) query.where("products.price", "<=", maxPrice);
 
     const countQuery = query.clone().clearSelect().count("* as total").first();
     const { total } = await countQuery;
 
+    const pages = Math.ceil(Number(total) / limit);
+    const currentPage = Math.min(Number(page), Math.max(1, pages));
+    if (sort === "price-asc" || sort === "price-desc") {
+      query.orderBy("products.price", sort === "price-asc" ? "asc" : "desc");
+    }
     const products = await query
       .limit(limit)
-      .offset(offset)
-      .orderBy("products.created_at", "desc");
+      .offset((currentPage - 1) * limit)
+      .orderBy("products.created_at", "desc")
+      .orderBy("products.id", "desc");
 
     // Для каждого товара подтягиваем картинку и размеры
     for (let product of products) {
@@ -55,8 +80,8 @@ exports.getProducts = async (req, res) => {
     res.json({
       items: products,
       total: parseInt(total),
-      page: parseInt(page),
-      pages: Math.ceil(total / limit),
+      page: currentPage,
+      pages,
     });
   } catch (err) {
     console.error(err);
