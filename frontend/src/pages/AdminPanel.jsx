@@ -6,12 +6,14 @@ import {
 } from "react-router-dom";
 
 import api from "../api";
+import AdminCategories from "./AdminCategories";
 import AdminProducts from "./AdminProducts";
 import AdminProductForm from "./AdminProductForm";
 
 const navigationItems = [
   { label: "Обзор", to: "/admin", icon: "▦" },
   { label: "Товары", to: "/admin/products", icon: "◇" },
+  { label: "Категории", to: "/admin/categories", icon: "≡" },
   { label: "Добавить товар", to: "/admin/products/new", icon: "+" },
 ];
 
@@ -239,7 +241,9 @@ export default function AdminPanel() {
           <section aria-label="Содержимое панели администратора">
 
             {/* Список товаров */}
-            {pathname === "/admin/products" ? (
+            {pathname === "/admin/categories" ? (
+              <AdminCategories />
+            ) : pathname === "/admin/products" ? (
               <AdminProducts />
 
             ) : pathname === "/admin/products/new" ? (
