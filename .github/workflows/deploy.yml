@@ -16,6 +16,7 @@ jobs:
   backend-ci:
     runs-on: ubuntu-latest
 
+    # Поднимаем PostgreSQL для тестов
     services:
       postgres:
         image: postgres:15
@@ -37,23 +38,38 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24" # Обновлено до 24 для стабильности
           cache: "npm"
           cache-dependency-path: "./backend/package-lock.json"
+
       - run: npm ci
 
-      # Запускаем тесты (передаем переменные для БД)
+      - name: Run migrations
+        run: npx knex migrate:latest
+        env:
+          NODE_ENV: test
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USER: postgres
+          DB_PASSWORD: postgres
+          DB_NAME: test_db
+
       - name: Run tests
         run: npm run test
         env:
           NODE_ENV: test
-          DATABASE_URL: postgres://postgres:postgres@localhost:5432/test_db
+          DB_HOST: localhost
+          DB_PORT: 5432
+          DB_USER: postgres
+          DB_PASSWORD: postgres
+          DB_NAME: test_db
           JWT_SECRET: test_secret_for_ci
 
   backend-docker:
-    needs: backend-ci # Запустится только если тесты прошли
+    needs: backend-ci
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
@@ -84,11 +100,13 @@ jobs:
         working-directory: ./frontend
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24" # Обновлено до 24 для фикса ошибки Vitest (undici)
           cache: "npm"
           cache-dependency-path: "./frontend/package-lock.json"
+
       - run: npm ci
 
       - name: Run tests
@@ -97,7 +115,6 @@ jobs:
       - name: Build
         run: npm run build
 
-      # И деплоим
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
