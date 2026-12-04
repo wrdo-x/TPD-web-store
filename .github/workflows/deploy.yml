@@ -16,7 +16,6 @@ jobs:
   backend-ci:
     runs-on: ubuntu-latest
 
-    # Поднимаем PostgreSQL для тестов
     services:
       postgres:
         image: postgres:15
@@ -41,7 +40,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "24" # Обновлено до 24 для стабильности
+          node-version: "24"
           cache: "npm"
           cache-dependency-path: "./backend/package-lock.json"
 
@@ -103,7 +102,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "24" # Обновлено до 24 для фикса ошибки Vitest (undici)
+          node-version: "24"
           cache: "npm"
           cache-dependency-path: "./frontend/package-lock.json"
 

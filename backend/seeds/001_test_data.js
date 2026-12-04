@@ -1,7 +1,6 @@
 const bcrypt = require("bcrypt");
 
 exports.seed = async function (knex) {
-  // 1. ЖЕСТКАЯ ОЧИСТКА (сбрасывает счетчики ID обратно на 1)
   await knex.raw(
     "TRUNCATE TABLE users, categories, products, product_sizes, product_images, carts, cart_items, orders, order_items, password_resets RESTART IDENTITY CASCADE",
   );
