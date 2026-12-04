@@ -26,6 +26,4 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok", message: "Backend работает" });
 });
 
-app.listen(PORT, () => {
-  console.log(`Сервер запущен на порту ${PORT}`);
-});
+module.exports = app;

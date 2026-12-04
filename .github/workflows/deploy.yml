@@ -15,9 +15,26 @@ permissions:
 jobs:
   backend-ci:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: test_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     defaults:
       run:
         working-directory: ./backend
+
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,14 +44,21 @@ jobs:
           cache-dependency-path: "./backend/package-lock.json"
       - run: npm ci
 
+      # Запускаем тесты (передаем переменные для БД)
+      - name: Run tests
+        run: npm run test
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/test_db
+          JWT_SECRET: test_secret_for_ci
+
   backend-docker:
-    needs: backend-ci
+    needs: backend-ci # Запустится только если тесты прошли
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      # Хитрость: переводим имя репозитория в нижний регистр через bash
       - name: Lowercase repository name
         run: |
           echo "REPO_LOWER=$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
@@ -66,7 +90,14 @@ jobs:
           cache: "npm"
           cache-dependency-path: "./frontend/package-lock.json"
       - run: npm ci
-      - run: npm run build
+
+      - name: Run tests
+        run: npm run test
+
+      - name: Build
+        run: npm run build
+
+      # И деплоим
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
