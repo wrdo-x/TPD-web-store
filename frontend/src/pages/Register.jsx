@@ -1,23 +1,28 @@
-
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import api from "../api";
 
 export default function Register() {
+  // --- Состояния для ввода данных ---
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
+  // --- Состояния для отображения ---
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
+  // --- Состояния для подтверждения почты ---
+  const [step, setStep] = useState(1); // 1 - ввод данных, 2 - ввод кода
+  const [verificationCode, setVerificationCode] = useState("");
+
   const navigate = useNavigate();
 
-  const handleSubmit = async (e) => {
+  // Обработчик первого шага (отправка данных)
+  const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -29,12 +34,39 @@ export default function Register() {
     setIsLoading(true);
 
     try {
-      const res = await api.post("/auth/register", {
+      await api.post("/auth/register", {
         name: name.trim(),
         email: email.trim(),
         password,
       });
 
+      // Если успех, переключаемся на ввод кода
+      setStep(2);
+      setError("");
+    } catch (err) {
+      setError(
+        err.response?.data?.error ||
+          err.response?.data?.message ||
+          "Не удалось создать аккаунт. Попробуйте ещё раз.",
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Обработчик второго шага (проверка кода)
+  const handleVerify = async (e) => {
+    e.preventDefault();
+    setError("");
+    setIsLoading(true);
+
+    try {
+      const res = await api.post("/auth/verify-email", {
+        email: email.trim(),
+        code: verificationCode.trim(),
+      });
+
+      // Сохраняем токен и данные пользователя
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
 
@@ -43,8 +75,8 @@ export default function Register() {
     } catch (err) {
       setError(
         err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Не удалось создать аккаунт. Попробуйте ещё раз."
+          err.response?.data?.message ||
+          "Неверный код подтверждения.",
       );
     } finally {
       setIsLoading(false);
@@ -56,21 +88,19 @@ export default function Register() {
 
   return (
     <main className="flex min-h-[85vh] items-center justify-center bg-[#f8f7f4] px-5 py-14">
-
       <div className="w-full max-w-[460px] rounded-xl border border-[#e9e5de] bg-white px-7 py-9 shadow-sm sm:px-10 sm:py-11">
-
         {/* Заголовок */}
         <div className="mb-8 text-center">
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-[#a18b72]">
             Личный кабинет
           </p>
-
           <h1 className="text-3xl font-semibold tracking-tight text-[#292929]">
-            Создать аккаунт
+            {step === 1 ? "Создать аккаунт" : "Подтвердите почту"}
           </h1>
-
           <p className="mt-3 text-sm leading-6 text-[#858078]">
-            Зарегистрируйтесь, чтобы пользоваться возможностями магазина.
+            {step === 1
+              ? "Зарегистрируйтесь, чтобы пользоваться возможностями магазина."
+              : `Мы отправили код на ${email}. Введите его ниже.`}
           </p>
         </div>
 
@@ -84,129 +114,157 @@ export default function Register() {
           </div>
         )}
 
-        {/* Форма */}
-        <form onSubmit={handleSubmit} className="space-y-5">
-
-          {/* Имя */}
-          <div>
-            <label
-              htmlFor="register-name"
-              className="mb-2 block text-sm font-medium text-[#393630]"
-            >
-              Имя
-            </label>
-
-            <input
-              id="register-name"
-              type="text"
-              required
-              autoComplete="name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Введите ваше имя"
-              className={inputClass}
-            />
-          </div>
-
-          {/* Email */}
-          <div>
-            <label
-              htmlFor="register-email"
-              className="mb-2 block text-sm font-medium text-[#393630]"
-            >
-              Электронная почта
-            </label>
-
-            <input
-              id="register-email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="example@mail.ru"
-              className={inputClass}
-            />
-          </div>
-
-          {/* Пароль */}
-          <div>
-            <label
-              htmlFor="register-password"
-              className="mb-2 block text-sm font-medium text-[#393630]"
-            >
-              Пароль
-            </label>
-
-            <div className="relative">
-              <input
-                id="register-password"
-                type={showPassword ? "text" : "password"}
-                required
-                autoComplete="new-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Введите пароль"
-                className={`${inputClass} pr-20`}
-              />
-
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#918777] hover:text-[#292929]"
+        {/* --- ШАГ 1: Форма регистрации --- */}
+        {step === 1 && (
+          <form onSubmit={handleRegister} className="space-y-5">
+            <div>
+              <label
+                htmlFor="register-name"
+                className="mb-2 block text-sm font-medium text-[#393630]"
               >
-                {showPassword ? "Скрыть" : "Показать"}
-              </button>
-            </div>
-          </div>
-
-          {/* Повтор пароля */}
-          <div>
-            <label
-              htmlFor="register-confirm-password"
-              className="mb-2 block text-sm font-medium text-[#393630]"
-            >
-              Повторите пароль
-            </label>
-
-            <div className="relative">
+                Имя
+              </label>
               <input
-                id="register-confirm-password"
-                type={showConfirmPassword ? "text" : "password"}
+                id="register-name"
+                type="text"
                 required
-                autoComplete="new-password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Повторите пароль"
-                className={`${inputClass} pr-20`}
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Введите ваше имя"
+                className={inputClass}
               />
-
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#918777] hover:text-[#292929]"
-              >
-                {showConfirmPassword ? "Скрыть" : "Показать"}
-              </button>
             </div>
-          </div>
 
-          {/* Кнопка регистрации */}
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="mt-3 w-full rounded-md bg-[#292929] px-6 py-4 text-sm font-medium text-white transition hover:bg-[#45413c] disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isLoading ? "Создание аккаунта..." : "Зарегистрироваться"}
-          </button>
+            <div>
+              <label
+                htmlFor="register-email"
+                className="mb-2 block text-sm font-medium text-[#393630]"
+              >
+                Электронная почта
+              </label>
+              <input
+                id="register-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="example@mail.ru"
+                className={inputClass}
+              />
+            </div>
 
-        </form>
+            <div>
+              <label
+                htmlFor="register-password"
+                className="mb-2 block text-sm font-medium text-[#393630]"
+              >
+                Пароль
+              </label>
+              <div className="relative">
+                <input
+                  id="register-password"
+                  type={showPassword ? "text" : "password"}
+                  required
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Введите пароль"
+                  className={`${inputClass} pr-20`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#918777] hover:text-[#292929]"
+                >
+                  {showPassword ? "Скрыть" : "Показать"}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label
+                htmlFor="register-confirm-password"
+                className="mb-2 block text-sm font-medium text-[#393630]"
+              >
+                Повторите пароль
+              </label>
+              <div className="relative">
+                <input
+                  id="register-confirm-password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  required
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Повторите пароль"
+                  className={`${inputClass} pr-20`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#918777] hover:text-[#292929]"
+                >
+                  {showConfirmPassword ? "Скрыть" : "Показать"}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="mt-3 w-full rounded-md bg-[#292929] px-6 py-4 text-sm font-medium text-white transition hover:bg-[#45413c] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isLoading ? "Отправка данных..." : "Зарегистрироваться"}
+            </button>
+          </form>
+        )}
+
+        {/* --- ШАГ 2: Ввод кода подтверждения --- */}
+        {step === 2 && (
+          <form onSubmit={handleVerify} className="space-y-5">
+            <div>
+              <label
+                htmlFor="verify-code"
+                className="mb-2 block text-sm font-medium text-[#393630]"
+              >
+                Код из письма
+              </label>
+              <input
+                id="verify-code"
+                type="text"
+                required
+                maxLength={6}
+                value={verificationCode}
+                onChange={(e) => setVerificationCode(e.target.value)}
+                placeholder="123456"
+                className={`${inputClass} text-center text-lg tracking-widest`}
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="mt-3 w-full rounded-md bg-[#292929] px-6 py-4 text-sm font-medium text-white transition hover:bg-[#45413c] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isLoading ? "Проверка..." : "Подтвердить"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="w-full text-sm text-[#858078] hover:text-[#292929] underline"
+            >
+              Изменить данные
+            </button>
+          </form>
+        )}
 
         {/* Переход ко входу */}
         <div className="mt-8 border-t border-[#eeeae4] pt-6 text-center">
           <p className="text-sm text-[#858078]">
-            Уже есть аккаунт?
-            {" "}
+            Уже есть аккаунт?{" "}
             <Link
               to="/login"
               className="font-medium text-[#292929] underline underline-offset-4 transition hover:text-[#a18b72]"
@@ -215,7 +273,6 @@ export default function Register() {
             </Link>
           </p>
         </div>
-
       </div>
     </main>
   );
