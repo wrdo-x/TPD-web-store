@@ -55,6 +55,39 @@ paths:
         "409":
           $ref: "#/components/responses/ConflictError"
 
+  /auth/verify-email:
+    post:
+      tags: [Auth]
+      summary: Подтверждение email с помощью кода из письма
+      security: [] # Публичный
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, code]
+              properties:
+                email:
+                  type: string
+                  format: email
+                  example: "user@example.com"
+                code:
+                  type: string
+                  description: 6-значный код из письма
+                  example: "123456"
+      responses:
+        "200":
+          description: Email подтвержден, возвращается JWT токен
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/ValidationError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
   /auth/login:
     post:
       tags: [Auth]
@@ -622,6 +655,9 @@ components:
         role:
           type: string
           enum: [user, admin]
+        is_verified:
+          type: boolean
+          description: Подтвержден ли email
     UserUpdate:
       type: object
       properties:
