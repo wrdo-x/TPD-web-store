@@ -16,7 +16,11 @@
    cd backend
    ```
 2. Установите все необходимые зависимости:
+   ```bash
    npm install
+   ```
 3. Запустите сервер
-   npm start
+   ```bash
+   npm install
+   ```
 4. Откройте браузер и перейдите по адресу http://localhost:3000/api-docs.
