@@ -1,9 +1,11 @@
+import { useLanguage } from "../i18n/language";
 
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import api from "../api";
 
 export default function Login() {
+  const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -52,17 +54,11 @@ export default function Login() {
         {/* Заголовок */}
         <div className="mb-8 text-center">
 
-          <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-[#a18b72]">
-            Личный кабинет
-          </p>
+          <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-[#a18b72]">{t("Личный кабинет")}</p>
 
-          <h1 className="text-3xl font-semibold tracking-tight text-[#292929]">
-            С возвращением!
-          </h1>
+          <h1 className="text-3xl font-semibold tracking-tight text-[#292929]">{t("С возвращением!")}</h1>
 
-          <p className="mt-3 text-sm leading-6 text-[#858078]">
-            Войдите в свой аккаунт, чтобы продолжить покупки.
-          </p>
+          <p className="mt-3 text-sm leading-6 text-[#858078]">{t("Войдите в свой аккаунт, чтобы продолжить покупки.")}</p>
 
         </div>
 
@@ -72,7 +68,7 @@ export default function Login() {
             role="alert"
             className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
           >
-            {error}
+            {t(error)}
           </div>
         )}
 
@@ -85,9 +81,7 @@ export default function Login() {
             <label
               htmlFor="login-email"
               className="mb-2 block text-sm font-medium text-[#393630]"
-            >
-              Электронная почта
-            </label>
+            >{t("Электронная почта")}</label>
 
             <input
               id="login-email"
@@ -110,9 +104,7 @@ export default function Login() {
               <label
                 htmlFor="login-password"
                 className="text-sm font-medium text-[#393630]"
-              >
-                Пароль
-              </label>
+              >{t("Пароль")}</label>
 
             </div>
 
@@ -125,7 +117,7 @@ export default function Login() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Введите пароль"
+                placeholder={t("Введите пароль")}
                 className={`${inputClass} pr-20`}
               />
 
@@ -134,7 +126,7 @@ export default function Login() {
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#918777] hover:text-[#292929]"
               >
-                {showPassword ? "Скрыть" : "Показать"}
+                {showPassword ? t("Скрыть") : t("Показать")}
               </button>
 
             </div>
@@ -147,7 +139,7 @@ export default function Login() {
             disabled={isLoading}
             className="mt-3 w-full rounded-md bg-[#292929] px-6 py-4 text-sm font-medium text-white transition hover:bg-[#45413c] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isLoading ? "Выполняется вход..." : "Войти"}
+            {isLoading ? t("Выполняется вход...") : t("Войти")}
           </button>
 
         </form>
@@ -155,16 +147,12 @@ export default function Login() {
         {/* Регистрация */}
         <div className="mt-8 border-t border-[#eeeae4] pt-6 text-center">
 
-          <p className="text-sm text-[#858078]">
-            Ещё нет аккаунта?
-            {" "}
+          <p className="text-sm text-[#858078]">{t("Ещё нет аккаунта?")} {" "}
 
             <Link
               to="/register"
               className="font-medium text-[#292929] underline underline-offset-4 transition hover:text-[#a18b72]"
-            >
-              Зарегистрироваться
-            </Link>
+            >{t("Зарегистрироваться")}</Link>
 
           </p>
 

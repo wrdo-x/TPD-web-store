@@ -2,11 +2,12 @@ const router = require("express").Router();
 const db = require("../db/knex");
 const auth = require("../middleware/authMiddleware");
 const admin = require("../middleware/adminMiddleware");
+const { receivePhotos, removedIds, updateProductWithPhotos } = require("../services/productPhotoService");
 const { getProductById } = require("../controllers/productController");
 
 const validId = value => /^[1-9]\d*$/.test(String(value)) && Number(value) <= 2147483647;
 
-router.patch("/:id", auth, admin, async (req, res) => {
+router.patch("/:id", auth, admin, receivePhotos, async (req, res) => {
   const { id } = req.params;
   const body = req.body || {};
   const changes = {};
@@ -33,13 +34,23 @@ router.patch("/:id", auth, admin, async (req, res) => {
     if (!["string", "number"].includes(typeof body.category_id) || !validId(body.category_id)) return invalid("Выберите категорию.");
     changes.category_id = Number(body.category_id);
   }
-  if (!Object.keys(changes).length) return invalid("Не переданы поля для изменения.");
+
 
   try {
-    const updated = await db("products").where({ id }).update(changes);
-    if (!updated) return res.status(404).json({ error: "Товар не найден." });
+    const files = req.files ?? [];
+    const remove = removedIds(body.remove_image_ids);
+    if (!Object.keys(changes).length && !files.length && !remove.length) {
+      return invalid("Не переданы поля для изменения.");
+    }
+    if (files.length || remove.length) {
+      await updateProductWithPhotos(id, changes, remove, files);
+    } else {
+      const updated = await db("products").where({ id }).update(changes);
+      if (!updated) return res.status(404).json({ error: "Товар не найден." });
+    }
     return getProductById(req, res);
   } catch (error) {
+    if (error.status === 400 || error.status === 404) return res.status(error.status).json({ error: error.message });
     if (error.code === "23503") return invalid("Выбранная категория больше не существует.");
     console.error(error);
     res.status(500).json({ error: "Не удалось обновить товар." });

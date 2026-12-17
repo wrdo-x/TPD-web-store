@@ -1,16 +1,17 @@
+import { useLanguage } from "../i18n/language";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api";
 
 // Форматирование цены
-function formatPrice(price) {
+function formatPrice(price, locale) {
   const value = Number(price);
 
   if (!Number.isFinite(value)) {
     return "—";
   }
 
-  return new Intl.NumberFormat("ru-RU", {
+  return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: "RUB",
     maximumFractionDigits: 2,
@@ -19,23 +20,22 @@ function formatPrice(price) {
 
 // Отображение фотографии товара
 function ProductImage({ image, name }) {
+  const { t } = useLanguage();
   const [hasError, setHasError] = useState(false);
 
   if (!image || hasError) {
     return (
       <div
         className="flex h-14 w-14 shrink-0 items-center justify-center rounded-lg bg-[#f3eee7] text-xs text-[#a18b72]"
-        aria-label="Фотография отсутствует"
-      >
-        Фото
-      </div>
+        aria-label={t("Фотография отсутствует")}
+      >{t("Фото")}</div>
     );
   }
 
   return (
     <img
       src={image}
-      alt={`Фотография товара: ${name}`}
+      alt={t("Фотография товара: {0}", name)}
       loading="lazy"
       onError={() => setHasError(true)}
       className="h-14 w-14 shrink-0 rounded-lg border border-[#e9e5de] bg-white object-cover"
@@ -45,6 +45,7 @@ function ProductImage({ image, name }) {
 
 // Страница управления товарами
 export default function AdminProducts() {
+  const { t, locale } = useLanguage();
   const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -105,7 +106,7 @@ export default function AdminProducts() {
   // Удаление товара
   const handleDelete = async (product) => {
     const confirmed = window.confirm(
-      `Вы действительно хотите удалить товар «${product.name}»?`
+      t("Вы действительно хотите удалить товар «{0}»?", product.name)
     );
 
     if (!confirmed) return;
@@ -128,7 +129,7 @@ export default function AdminProducts() {
         setError("Необходимо авторизоваться заново.");
       } else if (status === 403) {
         setError(
-          "У вас недостаточно прав для удаления товаров."
+          t("У вас недостаточно прав для удаления товаров.")
         );
       } else {
         setError(
@@ -147,18 +148,13 @@ export default function AdminProducts() {
       {/* Заголовок */}
       <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-xl font-semibold text-[#292929]">
-            Товары
-          </h2>
+          <h2 className="text-xl font-semibold text-[#292929]">{t("Товары")}</h2>
 
-          <p className="mt-2 text-sm text-[#858078]">
-            Управление ассортиментом интернет-магазина.
-          </p>
+          <p className="mt-2 text-sm text-[#858078]">{t("Управление ассортиментом интернет-магазина.")}</p>
         </div>
 
         {!isLoading && !error && (
-          <span className="text-sm text-[#858078]">
-            Всего товаров: {products.length}
+          <span className="text-sm text-[#858078]">{t("Всего товаров:")} {products.length}
           </span>
         )}
       </div>
@@ -168,9 +164,7 @@ export default function AdminProducts() {
         <Link
           to="/admin/products/new"
           className="inline-flex rounded-lg bg-[#292929] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#45413c]"
-        >
-          + Добавить товар
-        </Link>
+        >{t("+ Добавить товар")}</Link>
       </div>
 
       {/* Ошибка */}
@@ -179,39 +173,29 @@ export default function AdminProducts() {
           role="alert"
           className="mb-5 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"
         >
-          {error}
+          {t(error)}
         </div>
       )}
 
       {/* Загрузка */}
       {isLoading ? (
-        <div className="py-12 text-center text-sm text-[#858078]">
-          Загружаем товары...
-        </div>
+        <div className="py-12 text-center text-sm text-[#858078]">{t("Загружаем товары...")}</div>
       ) : error && products.length === 0 ? (
         <button
           type="button"
           onClick={handleRetry}
           className="rounded-lg bg-[#292929] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#45413c]"
-        >
-          Повторить загрузку
-        </button>
+        >{t("Повторить загрузку")}</button>
       ) : products.length === 0 ? (
         <div className="py-12 text-center">
-          <p className="text-lg font-medium text-[#292929]">
-            Товаров пока нет
-          </p>
+          <p className="text-lg font-medium text-[#292929]">{t("Товаров пока нет")}</p>
 
-          <p className="mt-2 text-sm text-[#858078]">
-            Добавленные товары появятся здесь.
-          </p>
+          <p className="mt-2 text-sm text-[#858078]">{t("Добавленные товары появятся здесь.")}</p>
 
           <Link
             to="/admin/products/new"
             className="mt-5 inline-flex rounded-lg bg-[#292929] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#45413c]"
-          >
-            Добавить первый товар
-          </Link>
+          >{t("Добавить первый товар")}</Link>
         </div>
       ) : (
 
@@ -222,12 +206,10 @@ export default function AdminProducts() {
             <thead>
               <tr className="border-b border-[#eeeae4] text-xs uppercase tracking-wider text-[#a18b72]">
                 <th className="px-4 py-4">ID</th>
-                <th className="px-4 py-4">Товар</th>
-                <th className="px-4 py-4">Категория</th>
-                <th className="px-4 py-4">Цена</th>
-                <th className="px-4 py-4 text-right">
-                  Действия
-                </th>
+                <th className="px-4 py-4">{t("Товар")}</th>
+                <th className="px-4 py-4">{t("Категория")}</th>
+                <th className="px-4 py-4">{t("Цена")}</th>
+                <th className="px-4 py-4 text-right">{t("Действия")}</th>
               </tr>
             </thead>
 
@@ -259,31 +241,29 @@ export default function AdminProducts() {
 
                   {/* Категория */}
                   <td className="px-4 py-4 text-sm text-[#625e57]">
-                    {product.category_name || "Без категории"}
+                    {product.category_name || t("Без категории")}
                   </td>
 
                   {/* Цена */}
                   <td className="px-4 py-4 text-sm font-medium text-[#292929]">
-                    {formatPrice(product.price)}
+                    {formatPrice(product.price, locale)}
                   </td>
 
                   {/* Действия */}
                   <td className="whitespace-nowrap px-4 py-4 text-right">
                     <Link to={`/admin/products/${product.id}/edit`}
-                      aria-label={`Изменить ${product.name}`}
-                      className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-100">
-                      Изменить
-                    </Link>
+                      aria-label={t("Изменить {0}", product.name)}
+                      className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-100">{t("Изменить")}</Link>
                     <button
                       type="button"
                       disabled={deletingId === product.id}
                       onClick={() => handleDelete(product)}
                       className="rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
-                      aria-label={`Удалить ${product.name}`}
+                      aria-label={t("Удалить {0}", product.name)}
                     >
                       {deletingId === product.id
-                        ? "Удаление..."
-                        : "Удалить"}
+                        ? t("Удаление...")
+                        : t("Удалить")}
                     </button>
                   </td>
                 </tr>
@@ -300,9 +280,7 @@ export default function AdminProducts() {
           type="button"
           onClick={handleRetry}
           className="mt-5 rounded-lg bg-[#292929] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#45413c]"
-        >
-          Повторить загрузку
-        </button>
+        >{t("Повторить загрузку")}</button>
       )}
 
     </div>

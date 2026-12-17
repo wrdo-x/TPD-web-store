@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n/language";
 import { useEffect, useState } from "react";
 import {
   Link,
@@ -21,22 +22,21 @@ const navigationItems = [
 
 // Боковая навигация
 function AdminNavigation() {
+  const { t } = useLanguage();
   const { pathname } = useLocation();
 
   return (
     <aside className="h-fit rounded-xl border border-[#e9e5de] bg-white p-4 shadow-sm">
       <div className="border-b border-[#eeeae4] px-3 pb-4">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#a18b72]">
-          Shop admin
+          {t("Магазин")}
         </p>
 
-        <p className="mt-1 text-sm font-medium text-[#292929]">
-          Управление магазином
-        </p>
+        <p className="mt-1 text-sm font-medium text-[#292929]">{t("Управление магазином")}</p>
       </div>
 
       <nav
-        aria-label="Навигация администратора"
+        aria-label={t("Навигация администратора")}
         className="mt-4 space-y-1"
       >
         {navigationItems.map((item) => {
@@ -60,7 +60,7 @@ function AdminNavigation() {
                 {item.icon}
               </span>
 
-              {item.label}
+              {t(item.label)}
             </Link>
           );
         })}
@@ -76,13 +76,14 @@ function AdminActionCard({
   to,
   actionLabel,
 }) {
+  const { t } = useLanguage();
   return (
     <Link
       to={to}
       className="group flex min-h-48 flex-col rounded-xl border border-[#e9e5de] bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-[#c9b8a3] hover:shadow-md"
     >
       <span className="mb-5 flex h-10 w-10 items-center justify-center rounded-lg bg-[#f3eee7] text-xl text-[#8f795f]">
-        {title === "Товары" ? "◇" : "+"}
+        {title === t("Товары") ? "◇" : "+"}
       </span>
 
       <h3 className="text-lg font-semibold text-[#292929]">
@@ -102,6 +103,7 @@ function AdminActionCard({
 
 // Панель администратора
 export default function AdminPanel() {
+  const { t } = useLanguage();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const editRoute = useMatch("/admin/products/:id/edit");
@@ -167,9 +169,7 @@ export default function AdminPanel() {
   if (status === "loading") {
     return (
       <main className="flex min-h-[70vh] items-center justify-center bg-[#f8f7f4] px-5">
-        <p className="text-sm text-[#858078]">
-          Проверяем права доступа...
-        </p>
+        <p className="text-sm text-[#858078]">{t("Проверяем права доступа...")}</p>
       </main>
     );
   }
@@ -179,15 +179,13 @@ export default function AdminPanel() {
     return (
       <main className="flex min-h-[70vh] items-center justify-center bg-[#f8f7f4] px-5 py-12">
         <div className="w-full max-w-md rounded-xl border border-[#e9e5de] bg-white p-8 text-center shadow-sm">
-          <h1 className="text-xl font-semibold text-[#292929]">
-            Не удалось открыть панель
-          </h1>
+          <h1 className="text-xl font-semibold text-[#292929]">{t("Не удалось открыть панель")}</h1>
 
           <p
             role="alert"
             className="mt-3 text-sm leading-6 text-[#858078]"
           >
-            {error}
+            {t(error)}
           </p>
 
           <button
@@ -198,9 +196,7 @@ export default function AdminPanel() {
               setRetryCount((count) => count + 1);
             }}
             className="mt-6 rounded-md bg-[#292929] px-5 py-3 text-sm font-medium text-white transition hover:bg-[#45413c]"
-          >
-            Повторить попытку
-          </button>
+          >{t("Повторить попытку")}</button>
         </div>
       </main>
     );
@@ -212,23 +208,16 @@ export default function AdminPanel() {
 
         {/* Заголовок */}
         <header className="mb-9">
-          <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-[#a18b72]">
-            Администрирование
-          </p>
+          <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-[#a18b72]">{t("Администрирование")}</p>
 
           <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
-              <h1 className="text-3xl font-semibold tracking-tight text-[#292929] md:text-4xl">
-                Панель администратора
-              </h1>
+              <h1 className="text-3xl font-semibold tracking-tight text-[#292929] md:text-4xl">{t("Панель администратора")}</h1>
 
-              <p className="mt-3 text-sm text-[#858078]">
-                Управление товарами и содержимым интернет-магазина.
-              </p>
+              <p className="mt-3 text-sm text-[#858078]">{t("Управление товарами и содержимым интернет-магазина.")}</p>
             </div>
 
-            <p className="text-sm text-[#625e57]">
-              Вы вошли как{" "}
+            <p className="text-sm text-[#625e57]">{t("Вы вошли как")}{" "}
               <span className="font-medium text-[#292929]">
                 {admin?.name || admin?.email}
               </span>
@@ -241,7 +230,7 @@ export default function AdminPanel() {
 
           <AdminNavigation />
 
-          <section aria-label="Содержимое панели администратора">
+          <section aria-label={t("Содержимое панели администратора")}>
 
             {/* Список товаров */}
             {editRoute ? (
@@ -261,31 +250,25 @@ export default function AdminPanel() {
               /* Главная страница */
               <>
                 <div className="mb-6 rounded-xl border border-[#e9e5de] bg-white p-6 shadow-sm sm:p-8">
-                  <h2 className="text-xl font-semibold text-[#292929]">
-                    Добро пожаловать в панель управления
-                  </h2>
+                  <h2 className="text-xl font-semibold text-[#292929]">{t("Добро пожаловать в панель управления")}</h2>
 
-                  <p className="mt-3 max-w-2xl text-sm leading-6 text-[#858078]">
-                    Здесь вы сможете управлять ассортиментом магазина:
-                    просматривать список товаров и добавлять новые позиции
-                    в каталог.
-                  </p>
+                  <p className="mt-3 max-w-2xl text-sm leading-6 text-[#858078]">{t("Здесь вы сможете управлять ассортиментом магазина: просматривать список товаров и добавлять новые позиции в каталог.")}</p>
                 </div>
 
                 <div className="grid gap-5 sm:grid-cols-2">
 
                   <AdminActionCard
-                    title="Товары"
-                    description="Просматривайте ассортимент магазина и удаляйте неактуальные позиции."
+                    title={t("Товары")}
+                    description={t("Просматривайте ассортимент магазина и удаляйте неактуальные позиции.")}
                     to="/admin/products"
-                    actionLabel="Перейти к товарам"
+                    actionLabel={t("Перейти к товарам")}
                   />
 
                   <AdminActionCard
-                    title="Добавить товар"
-                    description="Создавайте новые карточки товаров и добавляйте их в каталог."
+                    title={t("Добавить товар")}
+                    description={t("Создавайте новые карточки товаров и добавляйте их в каталог.")}
                     to="/admin/products/new"
-                    actionLabel="Создать товар"
+                    actionLabel={t("Создать товар")}
                   />
 
                 </div>

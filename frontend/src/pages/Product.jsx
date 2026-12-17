@@ -1,9 +1,13 @@
+import { useLanguage } from "../i18n/language";
 import { useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import api from "../api";
+import { useCart } from "../cart/cartContext";
 
 export default function Product() {
+  const { t, locale } = useLanguage();
   const { id } = useParams();
+  const { add, busy, loading: cartLoading } = useCart();
   const [product, setProduct] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -22,11 +26,14 @@ export default function Product() {
         setIsLoading(true);
         const response = await api.get(`/products/${id}`);
         setProduct(response.data);
+        setImageError(false);
+        setSelectedSize("");
+        setMessage("");
 
         if (response.data.images && response.data.images.length > 0) {
           setActiveImage(response.data.images[0]);
-        } else if (response.data.image) {
-          setActiveImage(response.data.image);
+        } else {
+          setActiveImage(response.data.image || "");
         }
 
         setError("");
@@ -43,15 +50,10 @@ export default function Product() {
     fetchProduct();
   }, [id]);
 
-  // Сбрасываем ошибку при смене картинки в галерее
-  useEffect(() => {
-    setImageError(false);
-  }, [activeImage]);
-
   if (isLoading) {
     return (
       <main className="flex min-h-[70vh] items-center justify-center bg-[#f8f7f4]">
-        <p className="text-sm text-[#858078]">Загрузка товара...</p>
+        <p className="text-sm text-[#858078]">{t("Загрузка товара...")}</p>
       </main>
     );
   }
@@ -60,56 +62,32 @@ export default function Product() {
     return (
       <main className="flex min-h-[70vh] flex-col items-center justify-center bg-[#f8f7f4] px-5">
         <h1 className="text-3xl font-semibold text-[#292929]">
-          {error || "Товар не найден"}
+          {t(error || "Товар не найден")}
         </h1>
-        <Link to="/catalog" className="mt-6 bg-[#292929] px-6 py-3 text-white">
-          Вернуться в каталог
-        </Link>
+        <Link to="/catalog" className="mt-6 bg-[#292929] px-6 py-3 text-white">{t("Вернуться в каталог")}</Link>
       </main>
     );
   }
 
-  const formattedPrice = new Intl.NumberFormat("ru-RU").format(
+  const formattedPrice = new Intl.NumberFormat(locale).format(
     Number(product.price),
   );
 
-  const handleAddToCart = () => {
+  const handleAddToCart = async () => {
     if (!selectedSize) {
       setMessage("Сначала выберите размер.");
       return;
     }
-
-    let cart;
     try {
-      cart = JSON.parse(localStorage.getItem("cart") || "[]");
-      if (!Array.isArray(cart)) cart = [];
-    } catch {
-      cart = [];
+      await add(product, selectedSize);
+      setMessage("Товар добавлен в корзину!");
+    } catch (err) {
+      setMessage(err.response?.data?.error || err.message || "Не удалось добавить товар.");
     }
-
-    const existingIndex = cart.findIndex(
-      (item) => item.productId === product.id && item.size === selectedSize,
-    );
-
-    if (existingIndex !== -1) {
-      cart[existingIndex].quantity =
-        (Number(cart[existingIndex].quantity) || 1) + 1;
-    } else {
-      cart.push({
-        productId: product.id,
-        name: product.name,
-        price: product.price,
-        image: activeImage || product.image,
-        size: selectedSize,
-        quantity: 1,
-      });
-    }
-
-    localStorage.setItem("cart", JSON.stringify(cart));
-    setMessage("Товар добавлен в корзину!");
   };
 
-  const inStock = Array.isArray(product.sizes) && product.sizes.length > 0;
+  const availableSizes = (product.sizes ?? []).filter(size => (product.size_stock?.[size] ?? 1) > 0);
+  const inStock = availableSizes.length > 0;
 
   const galleryImages =
     product.images && product.images.length > 0
@@ -125,13 +103,9 @@ export default function Product() {
     <main className="min-h-screen bg-[#f8f7f4]">
       <div className="mx-auto max-w-7xl px-5 py-10 md:px-8">
         <div className="mb-8 flex flex-wrap items-center gap-2 text-sm text-gray-400">
-          <Link to="/" className="hover:text-black">
-            Главная
-          </Link>
+          <Link to="/" className="hover:text-black">{t("Главная")}</Link>
           <span>/</span>
-          <Link to="/catalog" className="hover:text-black">
-            Каталог
-          </Link>
+          <Link to="/catalog" className="hover:text-black">{t("Каталог")}</Link>
           <span>/</span>
           <span className="text-[#292929]">{product.name}</span>
         </div>
@@ -154,9 +128,7 @@ export default function Product() {
                   <span className="text-7xl font-light text-[#a99a87]">
                     {String(product.id).padStart(2, "0")}
                   </span>
-                  <span className="mt-4 text-xs uppercase tracking-widest text-[#898174]">
-                    Фото товара
-                  </span>
+                  <span className="mt-4 text-xs uppercase tracking-widest text-[#898174]">{t("Фото товара")}</span>
                 </div>
               )}
             </div>
@@ -168,7 +140,7 @@ export default function Product() {
                   <button
                     key={index}
                     type="button"
-                    onClick={() => setActiveImage(img)}
+                    onClick={() => { setImageError(false); setActiveImage(img); }}
                     className={`h-20 w-16 overflow-hidden rounded-lg border-2 transition-all ${
                       activeImage === img
                         ? "border-[#292929]"
@@ -177,7 +149,7 @@ export default function Product() {
                   >
                     <img
                       src={img}
-                      alt={`${product.name} - фото ${index + 1}`}
+                      alt={t("{0} - фото {1}", product.name, index + 1)}
                       className="h-full w-full object-cover"
                     />
                   </button>
@@ -189,7 +161,7 @@ export default function Product() {
 
           <div className="flex flex-col justify-center py-4">
             <span className="text-xs uppercase tracking-widest text-[#a18b72]">
-              {product.category_name}
+              {t(product.category_name)}
             </span>
             <h1 className="mt-4 text-3xl font-semibold text-[#292929] md:text-4xl">
               {product.name}
@@ -200,18 +172,16 @@ export default function Product() {
 
             <div className="my-8 border-t border-[#e3dfd8]" />
 
-            <h2 className="text-sm font-semibold text-[#292929]">Описание</h2>
+            <h2 className="text-sm font-semibold text-[#292929]">{t("Описание")}</h2>
             <p className="mt-3 text-sm leading-7 text-gray-500">
-              {product.description || "Описание товара пока отсутствует."}
+              {product.description || t("Описание товара пока отсутствует.")}
             </p>
 
-            {Array.isArray(product.sizes) && product.sizes.length > 0 && (
+            {inStock && (
               <div className="mt-8">
-                <h2 className="text-sm font-semibold text-[#292929]">
-                  Выберите размер
-                </h2>
+                <h2 className="text-sm font-semibold text-[#292929]">{t("Выберите размер")}</h2>
                 <div className="mt-4 flex flex-wrap gap-3">
-                  {product.sizes.map((size) => (
+                  {availableSizes.map((size) => (
                     <button
                       key={size}
                       type="button"
@@ -235,20 +205,18 @@ export default function Product() {
             <p
               className={`mt-7 text-sm ${inStock ? "text-green-700" : "text-red-600"}`}
             >
-              {inStock ? "✓ В наличии" : "Нет в наличии"}
+              {inStock ? t("✓ В наличии") : t("Нет в наличии")}
             </p>
 
             <button
               type="button"
               onClick={handleAddToCart}
-              disabled={!inStock}
+              disabled={!inStock || busy || cartLoading}
               className="mt-7 w-full bg-[#292929] px-6 py-4 text-sm font-medium text-white transition hover:bg-[#444] disabled:opacity-50"
-            >
-              Добавить в корзину
-            </button>
+            >{t("Добавить в корзину")}</button>
 
             {message && (
-              <p className="mt-4 text-sm text-[#8a755c]">{message}</p>
+              <p role="status" className="mt-4 text-sm text-[#8a755c]">{t(message)}</p>
             )}
           </div>
         </div>

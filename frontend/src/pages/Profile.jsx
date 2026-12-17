@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n/language";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api";
@@ -7,6 +8,7 @@ import Textarea from "../components/ui/Textarea";
 import Card from "../components/ui/Card";
 
 export default function Profile() {
+  const { t } = useLanguage();
   const [user, setUser] = useState(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -52,9 +54,7 @@ export default function Profile() {
 
   if (!user) {
     return (
-      <div className="text-center mt-20 text-gray-500">
-        Загрузка...
-      </div>
+      <div className="text-center mt-20 text-gray-500">{t("Загрузка...")}</div>
     );
   }
 
@@ -68,39 +68,36 @@ export default function Profile() {
 
           <div>
             <h2 className="text-2xl font-bold text-gray-900">
-              {user.name || "Пользователь"}
+              {user.name || t("Пользователь")}
             </h2>
 
             <p className="text-gray-500">
               {user.email}
             </p>
 
-            <span className="inline-block mt-2 bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-md font-medium uppercase">
-              Роль: {user.role}
+            <span className="inline-block mt-2 bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-md font-medium uppercase">{t("Роль:")} {user.role === "admin" ? t("Администратор") : t("Покупатель")}
             </span>
           </div>
         </div>
 
-        <h3 className="text-lg font-bold text-gray-900 mb-4">
-          Личные данные
-        </h3>
+        <h3 className="text-lg font-bold text-gray-900 mb-4">{t("Личные данные")}</h3>
 
         {message && (
           <div className="bg-green-50 text-green-700 p-3 rounded mb-4 text-sm">
-            {message}
+            {t(message)}
           </div>
         )}
 
         <form onSubmit={handleUpdate} className="space-y-5">
           <Input
-            label="Имя"
+            label={t("Имя")}
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
 
           <Input
-            label="Телефон"
+            label={t("Телефон")}
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
@@ -108,16 +105,14 @@ export default function Profile() {
           />
 
           <Textarea
-            label="Адрес доставки"
+            label={t("Адрес доставки")}
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             rows="3"
-            placeholder="Город, улица, дом, квартира"
+            placeholder={t("Город, улица, дом, квартира")}
           />
 
-          <Button type="submit" variant="primary" className="mt-4">
-            Сохранить изменения
-          </Button>
+          <Button type="submit" variant="primary" className="mt-4">{t("Сохранить изменения")}</Button>
         </form>
       </Card>
     </div>

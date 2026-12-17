@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n/language";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api";
@@ -6,6 +7,7 @@ const initialForm = { name: "", description: "", price: "", category_id: "" };
 const productsUrl = "/admin/products";
 
 export default function AdminProductForm() {
+  const { t } = useLanguage();
   const fileInputRef = useRef(null);
 
   const [form, setForm] = useState(initialForm);
@@ -77,11 +79,11 @@ export default function AdminProductForm() {
 
     for (const file of files) {
       if (!allowedTypes.includes(file.type)) {
-        setError(`Файл ${file.name} имеет недопустимый формат.`);
+        setError(t("Файл {0} имеет недопустимый формат.", file.name));
         continue;
       }
       if (file.size > 1024 * 1024) {
-        setError(`Файл ${file.name} превышает 1 МБ.`);
+        setError(t("Файл {0} превышает 1 МБ.", file.name));
         continue;
       }
       validFiles.push(file);
@@ -163,31 +165,25 @@ export default function AdminProductForm() {
         <Link
           to={productsUrl}
           className="text-sm text-[#8f795f] hover:text-[#292929]"
-        >
-          ← Вернуться к товарам
-        </Link>
-        <h2 className="mt-5 text-2xl font-semibold text-[#292929]">
-          Добавить товар
-        </h2>
+        >{t("← Вернуться к товарам")}</Link>
+        <h2 className="mt-5 text-2xl font-semibold text-[#292929]">{t("Добавить товар")}</h2>
       </div>
 
       {error && (
         <div className="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-          {error}
+          {t(error)}
         </div>
       )}
       {success && (
         <div className="mb-6 rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-700">
-          {success}
+          {t(success)}
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* ... Поля name, description оставляем как было ... */}
         <div>
-          <label className="mb-2 block text-sm font-medium text-[#292929]">
-            Название товара *
-          </label>
+          <label className="mb-2 block text-sm font-medium text-[#292929]">{t("Название товара *")}</label>
           <input
             type="text"
             name="name"
@@ -198,9 +194,7 @@ export default function AdminProductForm() {
           />
         </div>
         <div>
-          <label className="mb-2 block text-sm font-medium text-[#292929]">
-            Описание
-          </label>
+          <label className="mb-2 block text-sm font-medium text-[#292929]">{t("Описание")}</label>
           <textarea
             name="description"
             value={form.description}
@@ -212,9 +206,7 @@ export default function AdminProductForm() {
 
         {/* БЛОК ЗАГРУЗКИ НЕСКОЛЬКИХ ФОТО */}
         <div>
-          <label className="mb-2 block text-sm font-medium text-[#292929]">
-            Фотографии товара (до 5 шт.)
-          </label>
+          <label className="mb-2 block text-sm font-medium text-[#292929]">{t("Фотографии товара (до 5 шт.)")}</label>
           <div className="rounded-xl border border-dashed border-[#cfc5b8] bg-[#faf9f7] p-5">
             {/* Превью выбранных картинок */}
             {imagePreviews.length > 0 && (
@@ -223,7 +215,7 @@ export default function AdminProductForm() {
                   <div key={index} className="relative group">
                     <img
                       src={preview}
-                      alt={`Превью ${index + 1}`}
+                      alt={t("Превью {0}", index + 1)}
                       className="h-32 w-full rounded-lg border border-[#e9e5de] object-cover"
                     />
                     <button
@@ -247,17 +239,13 @@ export default function AdminProductForm() {
               onChange={handleImagesChange}
               className="block w-full text-sm text-[#625e57] file:mr-4 file:rounded-lg file:border-0 file:bg-[#292929] file:px-4 file:py-2.5 file:text-sm file:font-medium file:text-white hover:file:bg-[#45413c]"
             />
-            <p className="mt-2 text-xs text-[#858078]">
-              JPG, PNG или WEBP. Максимум 5 файлов по 1 МБ.
-            </p>
+            <p className="mt-2 text-xs text-[#858078]">{t("JPG, PNG или WEBP. Максимум 5 файлов по 1 МБ.")}</p>
           </div>
         </div>
 
         {/* ... Поля price, category оставляем как было ... */}
         <div>
-          <label className="mb-2 block text-sm font-medium text-[#292929]">
-            Цена (₽) *
-          </label>
+          <label className="mb-2 block text-sm font-medium text-[#292929]">{t("Цена (₽) *")}</label>
           <input
             type="number"
             name="price"
@@ -268,11 +256,9 @@ export default function AdminProductForm() {
           />
         </div>
         <div>
-          <label className="mb-2 block text-sm font-medium text-[#292929]">
-            Категория *
-          </label>
+          <label className="mb-2 block text-sm font-medium text-[#292929]">{t("Категория *")}</label>
           <select
-            aria-label="Категория"
+            aria-label={t("Категория")}
             disabled={isLoadingCategories || !categories.length}
             name="category_id"
             value={form.category_id}
@@ -286,8 +272,8 @@ export default function AdminProductForm() {
               </option>
             ))}
           </select>
-          {isLoadingCategories && <p>Загружаем категории…</p>}
-          {categoriesError && <p role="alert">{categoriesError} <Link className="underline" to="/admin/categories">Редактор категорий</Link></p>}
+          {isLoadingCategories && <p>{t("Загружаем категории…")}</p>}
+          {categoriesError && <p role="alert">{t(categoriesError)} <Link className="underline" to="/admin/categories">{t("Редактор категорий")}</Link></p>}
         </div>
 
         <div className="flex flex-col gap-3 border-t border-[#eeeae4] pt-6 sm:flex-row">
@@ -296,14 +282,12 @@ export default function AdminProductForm() {
             disabled={isSubmitting || !categories.length}
             className="rounded-lg bg-[#292929] px-6 py-3 text-sm font-medium text-white hover:bg-[#45413c] disabled:opacity-50"
           >
-            {isSubmitting ? "Добавление..." : "Добавить товар"}
+            {isSubmitting ? t("Добавление...") : t("Добавить товар")}
           </button>
           <Link
             to={productsUrl}
             className="rounded-lg border border-[#e5e0d8] px-6 py-3 text-center text-sm font-medium text-[#625e57] hover:bg-[#f8f7f4]"
-          >
-            Отмена
-          </Link>
+          >{t("Отмена")}</Link>
         </div>
       </form>
     </div>

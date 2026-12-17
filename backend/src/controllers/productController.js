@@ -7,6 +7,8 @@ const getFullImageUrl = (req, url) => {
   return `${req.protocol}://${req.get("host")}${url}`;
 };
 
+exports.getFullImageUrl = getFullImageUrl;
+
 exports.getSizes = async (req, res) => {
   try {
     const rows = await db("product_sizes").distinct("size").orderBy("size");
@@ -106,12 +108,19 @@ exports.getProductById = async (req, res) => {
     const sizesData = await db("product_sizes").where({ product_id: id });
     const images = await db("product_images")
       .where({ product_id: id })
-      .orderBy("sort_order", "asc");
+      .orderBy("sort_order", "asc")
+      .orderBy("id", "asc");
 
+    const sizeStock = Object.create(null);
+    for (const {size, stock} of sizesData) {
+      sizeStock[size] = (sizeStock[size] ?? 0) + Number(stock ?? 0);
+    }
     res.json({
       ...product,
-      sizes: sizesData.map((s) => s.size),
+      sizes: [...new Set(sizesData.map(row => row.size))],
+      size_stock: sizeStock,
       images: images.map((img) => getFullImageUrl(req, img.url)),
+      image_items: images.map(img => ({ id: img.id, url: getFullImageUrl(req, img.url) })),
       image: images.length > 0 ? getFullImageUrl(req, images[0].url) : null,
     });
   } catch (err) {
