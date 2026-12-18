@@ -1,8 +1,10 @@
+import { useLanguage } from "../i18n/language";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import styles from "./ProductCard.module.css";
 
 export default function ProductCard({ product }) {
+  const { t, locale } = useLanguage();
   const [imageError, setImageError] = useState(false);
 
   const hasImage = product.image && !imageError;
@@ -10,8 +12,8 @@ export default function ProductCard({ product }) {
   const price = Number(product.price);
 
   const formattedPrice = Number.isFinite(price)
-    ? `${new Intl.NumberFormat("ru-RU").format(price)} ₽`
-    : "Цена не указана";
+    ? `${new Intl.NumberFormat(locale).format(price)} ₽`
+    : t("Цена не указана");
 
   // Автоматический номер товара: 01, 02, 03...
   const productNumber = String(product.id).padStart(2, "0");
@@ -20,7 +22,7 @@ export default function ProductCard({ product }) {
     <Link
       to={`/product/${product.id}`}
       className={styles.link}
-      aria-label={`Открыть товар ${product.name}`}
+      aria-label={t("Открыть товар {0}", product.name)}
     >
       <article className={styles.card}>
         {/* Фотография или заглушка */}
@@ -36,7 +38,7 @@ export default function ProductCard({ product }) {
             <div className={styles.placeholder}>
               <span className={styles.placeholderNumber}>{productNumber}</span>
 
-              <span className={styles.placeholderLabel}>Фото товара</span>
+              <span className={styles.placeholderLabel}>{t("Фото товара")}</span>
             </div>
           )}
         </div>
@@ -44,10 +46,10 @@ export default function ProductCard({ product }) {
         {/* Информация о товаре */}
         <div className={styles.body}>
           <span className={styles.category}>
-            {product.category_name || "Одежда"}
+            {t(product.category_name) || t("Одежда")}
           </span>
 
-          <h2 className={styles.title}>{product.name || "Название товара"}</h2>
+          <h2 className={styles.title}>{product.name || t("Название товара")}</h2>
 
           <div className={styles.bottom}>
             <p className={styles.price}>{formattedPrice}</p>

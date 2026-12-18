@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n/language";
 
 import { Link } from "react-router-dom";
 
@@ -27,6 +28,7 @@ const categoryStyles = [
 ];
 
 export default function Home() {
+  const { t } = useLanguage();
   const { data: categories, error, retry } = useCatalogData("/categories");
   return (
     <div className="bg-[#f8f7f4] text-[#292929]">
@@ -36,37 +38,23 @@ export default function Home() {
         <div className="grid items-center gap-12 lg:grid-cols-2">
 
           <div>
-            <p className="mb-6 text-xs font-medium uppercase tracking-[0.2em] text-gray-500">
-              Новая коллекция / 2026
-            </p>
+            <p className="mb-6 text-xs font-medium uppercase tracking-[0.2em] text-gray-500">{t("Новая коллекция / 2026")}</p>
 
-            <h1 className="max-w-xl text-5xl font-semibold leading-[1.1] tracking-tight sm:text-6xl lg:text-7xl">
-              Одежда
-              <span className="block text-[#a18b72]">
-                на каждый день.
-              </span>
+            <h1 className="max-w-xl text-5xl font-semibold leading-[1.1] tracking-tight sm:text-6xl lg:text-7xl">{t("Одежда")} <span className="block text-[#a18b72]">{t("на каждый день.")}</span>
             </h1>
 
-            <p className="mt-7 max-w-md text-base leading-7 text-gray-500">
-              Комфортные модели, универсальные фасоны
-              и вещи, которые легко вписать
-              в повседневный гардероб.
-            </p>
+            <p className="mt-7 max-w-md text-base leading-7 text-gray-500">{t("Комфортные модели, универсальные фасоны и вещи, которые легко вписать в повседневный гардероб.")}</p>
 
             <div className="mt-9 flex flex-wrap items-center gap-4">
               <Link
                 to="/catalog"
                 className="bg-[#292929] px-7 py-4 text-sm font-medium text-white transition hover:bg-[#484848]"
-              >
-                Смотреть каталог →
-              </Link>
+              >{t("Смотреть каталог →")}</Link>
 
               <a
                 href="#about"
                 className="border border-gray-300 px-7 py-4 text-sm transition hover:border-gray-700"
-              >
-                О магазине
-              </a>
+              >{t("О магазине")}</a>
             </div>
           </div>
 
@@ -106,30 +94,26 @@ export default function Home() {
 
           <div className="mb-10 flex items-end justify-between">
             <div>
-              <p className="mb-3 text-xs uppercase tracking-widest text-gray-400">
-                Выбирай своё
-              </p>
+              <p className="mb-3 text-xs uppercase tracking-widest text-gray-400">{t("Выбирай своё")}</p>
 
-              <h2 className="text-3xl font-semibold md:text-4xl">
-                Категории
-              </h2>
+              <h2 className="text-3xl font-semibold md:text-4xl">{t("Категории")}</h2>
             </div>
 
             <span className="hidden text-sm text-gray-400 sm:block">
-              {categories ? `Всего: ${categories.length}` : ""}
+              {categories ? t("Всего: {0}", categories.length) : ""}
             </span>
           </div>
 
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
 
-            {error && <p role="alert">{error} <button onClick={retry} className="underline">Повторить</button></p>}
+            {error && <p role="alert">{t(error)} <button onClick={retry} className="underline">{t("Повторить")}</button></p>}
             {categories?.map((category, index) => {
               const style = categoryStyles.find(item => item.filter === category.name);
               return (
               <Link
                 key={category.id}
                 to={`/catalog?category=${encodeURIComponent(category.slug)}`}
-                aria-label={`Перейти в категорию ${category.name}`}
+                aria-label={t("Перейти в категорию {0}", t(category.name))}
                 className={`${style?.color || "bg-[#e8e1d8]"} group flex min-h-[230px] flex-col justify-between rounded-xl p-6 transition duration-300 hover:-translate-y-1 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a18b72]`}
               >
                 <span className="text-sm text-gray-500">
@@ -138,11 +122,11 @@ export default function Home() {
 
                 <div>
                   <h3 className="text-xl font-semibold">
-                    {category.name}
+                    {t(category.name)}
                   </h3>
 
                   <p className="mt-2 text-sm text-gray-500">
-                    {style?.description}
+                    {t(style?.description)}
                   </p>
 
                   <span className="mt-5 inline-block text-xl transition-transform group-hover:translate-x-2">
@@ -161,14 +145,9 @@ export default function Home() {
         id="about"
         className="mx-auto max-w-7xl px-5 py-20 md:px-8"
       >
-        <p className="text-xs uppercase tracking-widest text-gray-400">
-          О магазине
-        </p>
+        <p className="text-xs uppercase tracking-widest text-gray-400">{t("О магазине")}</p>
 
-        <h2 className="mt-5 max-w-2xl text-3xl font-medium leading-snug md:text-4xl">
-          Простая одежда, комфортные
-          решения и стиль на каждый день.
-        </h2>
+        <h2 className="mt-5 max-w-2xl text-3xl font-medium leading-snug md:text-4xl">{t("Простая одежда, комфортные решения и стиль на каждый день.")}</h2>
       </section>
 
     </div>

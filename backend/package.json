@@ -14,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@a2seven/yoo-checkout": "^1.1.4",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "crypto": "^1.0.1",

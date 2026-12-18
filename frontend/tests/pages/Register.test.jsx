@@ -51,7 +51,8 @@ describe("Register", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  it("успешная регистрация: токен в localStorage и редирект на /profile", async () => {
+  it("после подтверждения почты сохраняет токен и открывает профиль", async () => {
+    api.post.mockResolvedValueOnce({ data: { message: "Код отправлен" } });
     api.post.mockResolvedValueOnce({
       data: { token: "tok", user: { role: "user" } },
     });
@@ -83,6 +84,17 @@ describe("Register", () => {
         name: "Тест",
         email: "a@a.ru",
         password: "123",
+      });
+    });
+    expect(localStorage.getItem("token")).toBeNull();
+    fireEvent.change(await screen.findByLabelText(/Код из письма/), {
+      target: { value: "123456" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Подтвердить" }));
+    await waitFor(() => {
+      expect(api.post).toHaveBeenCalledWith("/auth/verify-email", {
+        email: "a@a.ru",
+        code: "123456",
       });
       expect(localStorage.getItem("token")).toBe("tok");
       expect(mockNavigate).toHaveBeenCalledWith("/profile");

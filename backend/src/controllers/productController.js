@@ -7,6 +7,38 @@ const getFullImageUrl = (req, url) => {
   return `${req.protocol}://${req.get("host")}${url}`;
 };
 
+exports.getFullImageUrl = getFullImageUrl;
+
+function parseSizes(raw) {
+  if (raw === undefined || raw === null || raw === "") return [];
+  let arr = raw;
+  if (typeof raw === "string") {
+    try {
+      arr = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(arr)) return null;
+
+  const seen = new Set();
+  const result = [];
+  for (const item of arr) {
+    if (!item || typeof item !== "object") return null;
+    const size =
+      typeof item.size === "string" ? item.size.trim().toUpperCase() : "";
+    if (!size || size.length > 10) return null;
+    if (seen.has(size)) return null;
+    seen.add(size);
+    const stockNum = Number(item.stock);
+    if (!Number.isFinite(stockNum) || stockNum < 0) return null;
+    result.push({ size, stock: Math.floor(stockNum) });
+  }
+  return result;
+}
+
+exports.parseSizes = parseSizes;
+
 exports.getSizes = async (req, res) => {
   try {
     const rows = await db("product_sizes").distinct("size").orderBy("size");
@@ -21,10 +53,20 @@ exports.getProducts = async (req, res) => {
   try {
     const { category, search, page = 1, limit = 12 } = req.query;
     const { size, minPrice, maxPrice, sort } = req.query;
-    if (![page, limit].every(value => Number.isSafeInteger(Number(value)) && Number(value) > 0) ||
-        [minPrice, maxPrice].some(value => value !== undefined && !/^\d+(\.\d{1,2})?$/.test(value)) ||
-        (minPrice !== undefined && maxPrice !== undefined && Number(minPrice) > Number(maxPrice))) {
-      return res.status(400).json({ error: "Проверьте номер страницы и диапазон цен." });
+    if (
+      ![page, limit].every(
+        (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0,
+      ) ||
+      [minPrice, maxPrice].some(
+        (value) => value !== undefined && !/^\d+(\.\d{1,2})?$/.test(value),
+      ) ||
+      (minPrice !== undefined &&
+        maxPrice !== undefined &&
+        Number(minPrice) > Number(maxPrice))
+    ) {
+      return res
+        .status(400)
+        .json({ error: "Проверьте номер страницы и диапазон цен." });
     }
 
     let query = db("products")
@@ -39,10 +81,16 @@ exports.getProducts = async (req, res) => {
       query = query.where("categories.slug", category);
     }
     if (search) {
-      query = query.whereRaw("strpos(lower(products.name), lower(?)) > 0", [search.trim()]);
+      query = query.whereRaw("strpos(lower(products.name), lower(?)) > 0", [
+        search.trim(),
+      ]);
     }
 
-    if (size) query.whereIn("products.id", db("product_sizes").select("product_id").where({ size }));
+    if (size)
+      query.whereIn(
+        "products.id",
+        db("product_sizes").select("product_id").where({ size }),
+      );
     if (minPrice !== undefined) query.where("products.price", ">=", minPrice);
     if (maxPrice !== undefined) query.where("products.price", "<=", maxPrice);
 
@@ -60,7 +108,6 @@ exports.getProducts = async (req, res) => {
       .orderBy("products.created_at", "desc")
       .orderBy("products.id", "desc");
 
-    // Для каждого товара подтягиваем картинку и размеры
     for (let product of products) {
       const image = await db("product_images")
         .where({ product_id: product.id })
@@ -69,12 +116,16 @@ exports.getProducts = async (req, res) => {
 
       product.image = getFullImageUrl(req, image ? image.url : null);
 
-      // Получаем размеры (ОБЯЗАТЕЛЬНО для фильтра в каталоге)
       const sizesData = await db("product_sizes")
         .where({ product_id: product.id })
-        .select("size"); // Убедись, что колонка называется 'size'
+        .select("size", "stock");
 
-      product.sizes = sizesData.map((s) => s.size);
+      product.sizes = [...new Set(sizesData.map((s) => s.size))];
+      const stock = Object.create(null);
+      for (const { size: sz, stock: st } of sizesData) {
+        stock[sz] = (stock[sz] ?? 0) + Number(st ?? 0);
+      }
+      product.size_stock = stock;
     }
 
     res.json({
@@ -106,12 +157,23 @@ exports.getProductById = async (req, res) => {
     const sizesData = await db("product_sizes").where({ product_id: id });
     const images = await db("product_images")
       .where({ product_id: id })
-      .orderBy("sort_order", "asc");
+      .orderBy("sort_order", "asc")
+      .orderBy("id", "asc");
+
+    const sizeStock = Object.create(null);
+    for (const { size, stock } of sizesData) {
+      sizeStock[size] = (sizeStock[size] ?? 0) + Number(stock ?? 0);
+    }
 
     res.json({
       ...product,
-      sizes: sizesData.map((s) => s.size),
+      sizes: [...new Set(sizesData.map((row) => row.size))],
+      size_stock: sizeStock,
       images: images.map((img) => getFullImageUrl(req, img.url)),
+      image_items: images.map((img) => ({
+        id: img.id,
+        url: getFullImageUrl(req, img.url),
+      })),
       image: images.length > 0 ? getFullImageUrl(req, images[0].url) : null,
     });
   } catch (err) {
@@ -122,9 +184,8 @@ exports.getProductById = async (req, res) => {
 
 exports.createProduct = async (req, res) => {
   try {
-    const { name, description, price, category_id } = req.body;
+    const { name, description, price, category_id, sizes } = req.body;
 
-    // Проверка на наличие файлов (req.files - это массив, если используется .array())
     if (!name || !price || !category_id) {
       if (req.files && req.files.length > 0) {
         req.files.forEach((file) => fs.unlink(file.path, () => {}));
@@ -132,6 +193,14 @@ exports.createProduct = async (req, res) => {
       return res
         .status(400)
         .json({ error: "Название, цена и категория обязательны" });
+    }
+
+    const parsedSizes = parseSizes(sizes);
+    if (parsedSizes === null) {
+      if (req.files && req.files.length > 0) {
+        req.files.forEach((file) => fs.unlink(file.path, () => {}));
+      }
+      return res.status(400).json({ error: "Проверьте размеры и остатки." });
     }
 
     const [newProduct] = await db("products")
@@ -143,7 +212,16 @@ exports.createProduct = async (req, res) => {
       })
       .returning("*");
 
-    // Сохраняем изображения
+    if (parsedSizes.length) {
+      await db("product_sizes").insert(
+        parsedSizes.map((s) => ({
+          product_id: newProduct.id,
+          size: s.size,
+          stock: s.stock,
+        })),
+      );
+    }
+
     if (req.files && req.files.length > 0) {
       const imagesToInsert = req.files.map((file, index) => ({
         product_id: newProduct.id,

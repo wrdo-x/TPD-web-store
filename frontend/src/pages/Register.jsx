@@ -1,8 +1,10 @@
+import { useLanguage } from "../i18n/language";
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import api from "../api";
 
 export default function Register() {
+  const { t } = useLanguage();
   // --- Состояния для ввода данных ---
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -91,16 +93,14 @@ export default function Register() {
       <div className="w-full max-w-[460px] rounded-xl border border-[#e9e5de] bg-white px-7 py-9 shadow-sm sm:px-10 sm:py-11">
         {/* Заголовок */}
         <div className="mb-8 text-center">
-          <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-[#a18b72]">
-            Личный кабинет
-          </p>
+          <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-[#a18b72]">{t("Личный кабинет")}</p>
           <h1 className="text-3xl font-semibold tracking-tight text-[#292929]">
-            {step === 1 ? "Создать аккаунт" : "Подтвердите почту"}
+            {step === 1 ? t("Создать аккаунт") : t("Подтвердите почту")}
           </h1>
           <p className="mt-3 text-sm leading-6 text-[#858078]">
             {step === 1
-              ? "Зарегистрируйтесь, чтобы пользоваться возможностями магазина."
-              : `Мы отправили код на ${email}. Введите его ниже.`}
+              ? t("Зарегистрируйтесь, чтобы пользоваться возможностями магазина.")
+              : t("Мы отправили код на {0}. Введите его ниже.", email)}
           </p>
         </div>
 
@@ -110,7 +110,7 @@ export default function Register() {
             role="alert"
             className="mb-6 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
           >
-            {error}
+            {t(error)}
           </div>
         )}
 
@@ -121,9 +121,7 @@ export default function Register() {
               <label
                 htmlFor="register-name"
                 className="mb-2 block text-sm font-medium text-[#393630]"
-              >
-                Имя
-              </label>
+              >{t("Имя")}</label>
               <input
                 id="register-name"
                 type="text"
@@ -131,7 +129,7 @@ export default function Register() {
                 autoComplete="name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Введите ваше имя"
+                placeholder={t("Введите ваше имя")}
                 className={inputClass}
               />
             </div>
@@ -140,9 +138,7 @@ export default function Register() {
               <label
                 htmlFor="register-email"
                 className="mb-2 block text-sm font-medium text-[#393630]"
-              >
-                Электронная почта
-              </label>
+              >{t("Электронная почта")}</label>
               <input
                 id="register-email"
                 type="email"
@@ -159,9 +155,7 @@ export default function Register() {
               <label
                 htmlFor="register-password"
                 className="mb-2 block text-sm font-medium text-[#393630]"
-              >
-                Пароль
-              </label>
+              >{t("Пароль")}</label>
               <div className="relative">
                 <input
                   id="register-password"
@@ -170,7 +164,7 @@ export default function Register() {
                   autoComplete="new-password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Введите пароль"
+                  placeholder={t("Введите пароль")}
                   className={`${inputClass} pr-20`}
                 />
                 <button
@@ -178,7 +172,7 @@ export default function Register() {
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#918777] hover:text-[#292929]"
                 >
-                  {showPassword ? "Скрыть" : "Показать"}
+                  {showPassword ? t("Скрыть") : t("Показать")}
                 </button>
               </div>
             </div>
@@ -187,9 +181,7 @@ export default function Register() {
               <label
                 htmlFor="register-confirm-password"
                 className="mb-2 block text-sm font-medium text-[#393630]"
-              >
-                Повторите пароль
-              </label>
+              >{t("Повторите пароль")}</label>
               <div className="relative">
                 <input
                   id="register-confirm-password"
@@ -198,7 +190,7 @@ export default function Register() {
                   autoComplete="new-password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Повторите пароль"
+                  placeholder={t("Повторите пароль")}
                   className={`${inputClass} pr-20`}
                 />
                 <button
@@ -206,7 +198,7 @@ export default function Register() {
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[#918777] hover:text-[#292929]"
                 >
-                  {showConfirmPassword ? "Скрыть" : "Показать"}
+                  {showConfirmPassword ? t("Скрыть") : t("Показать")}
                 </button>
               </div>
             </div>
@@ -216,7 +208,7 @@ export default function Register() {
               disabled={isLoading}
               className="mt-3 w-full rounded-md bg-[#292929] px-6 py-4 text-sm font-medium text-white transition hover:bg-[#45413c] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isLoading ? "Отправка данных..." : "Зарегистрироваться"}
+              {isLoading ? t("Отправка данных...") : t("Зарегистрироваться")}
             </button>
           </form>
         )}
@@ -228,9 +220,7 @@ export default function Register() {
               <label
                 htmlFor="verify-code"
                 className="mb-2 block text-sm font-medium text-[#393630]"
-              >
-                Код из письма
-              </label>
+              >{t("Код из письма")}</label>
               <input
                 id="verify-code"
                 type="text"
@@ -248,29 +238,24 @@ export default function Register() {
               disabled={isLoading}
               className="mt-3 w-full rounded-md bg-[#292929] px-6 py-4 text-sm font-medium text-white transition hover:bg-[#45413c] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isLoading ? "Проверка..." : "Подтвердить"}
+              {isLoading ? t("Проверка...") : t("Подтвердить")}
             </button>
 
             <button
               type="button"
               onClick={() => setStep(1)}
               className="w-full text-sm text-[#858078] hover:text-[#292929] underline"
-            >
-              Изменить данные
-            </button>
+            >{t("Изменить данные")}</button>
           </form>
         )}
 
         {/* Переход ко входу */}
         <div className="mt-8 border-t border-[#eeeae4] pt-6 text-center">
-          <p className="text-sm text-[#858078]">
-            Уже есть аккаунт?{" "}
+          <p className="text-sm text-[#858078]">{t("Уже есть аккаунт?")}{" "}
             <Link
               to="/login"
               className="font-medium text-[#292929] underline underline-offset-4 transition hover:text-[#a18b72]"
-            >
-              Войти
-            </Link>
+            >{t("Войти")}</Link>
           </p>
         </div>
       </div>
