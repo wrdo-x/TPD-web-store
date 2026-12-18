@@ -10,6 +10,8 @@ const swaggerDocument = YAML.load("../docs/openapi/openapi.yaml");
 const authRoutes = require("./routes/authRoutes");
 const userRoutes = require("./routes/userRoutes");
 const productRoutes = require("./routes/productRoutes");
+const cartRoutes = require("./routes/cartRoutes"); // ← добавить
+const orderRoutes = require("./routes/orderRoutes"); // ← добавить
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -22,9 +24,10 @@ app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/products", productRoutes);
+app.use("/api/cart", cartRoutes); // ← добавить
+app.use("/api/orders", orderRoutes); // ← добавить
 app.use("/api/admin/products", require("./routes/adminProductRoutes"));
 app.use("/api", require("./routes/categoryRoutes"));
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", message: "Backend работает" });

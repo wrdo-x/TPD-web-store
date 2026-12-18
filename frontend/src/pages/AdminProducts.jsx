@@ -79,7 +79,7 @@ export default function AdminProducts() {
 
         setError(
           requestError.response?.data?.error ||
-            "Не удалось загрузить товары. Проверьте подключение к серверу."
+            "Не удалось загрузить товары. Проверьте подключение к серверу.",
         );
       } finally {
         if (isMounted) {
@@ -105,7 +105,7 @@ export default function AdminProducts() {
   // Удаление товара
   const handleDelete = async (product) => {
     const confirmed = window.confirm(
-      `Вы действительно хотите удалить товар «${product.name}»?`
+      `Вы действительно хотите удалить товар «${product.name}»?`,
     );
 
     if (!confirmed) return;
@@ -118,8 +118,8 @@ export default function AdminProducts() {
 
       setProducts((currentProducts) =>
         currentProducts.filter(
-          (item) => String(item.id) !== String(product.id)
-        )
+          (item) => String(item.id) !== String(product.id),
+        ),
       );
     } catch (deleteError) {
       const status = deleteError.response?.status;
@@ -127,13 +127,11 @@ export default function AdminProducts() {
       if (status === 401) {
         setError("Необходимо авторизоваться заново.");
       } else if (status === 403) {
-        setError(
-          "У вас недостаточно прав для удаления товаров."
-        );
+        setError("У вас недостаточно прав для удаления товаров.");
       } else {
         setError(
           deleteError.response?.data?.error ||
-            "Не удалось удалить товар. Попробуйте ещё раз."
+            "Не удалось удалить товар. Попробуйте ещё раз.",
         );
       }
     } finally {
@@ -143,13 +141,10 @@ export default function AdminProducts() {
 
   return (
     <div className="rounded-xl border border-[#e9e5de] bg-white p-6 shadow-sm sm:p-8">
-
       {/* Заголовок */}
       <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-xl font-semibold text-[#292929]">
-            Товары
-          </h2>
+          <h2 className="text-xl font-semibold text-[#292929]">Товары</h2>
 
           <p className="mt-2 text-sm text-[#858078]">
             Управление ассортиментом интернет-магазина.
@@ -198,9 +193,7 @@ export default function AdminProducts() {
         </button>
       ) : products.length === 0 ? (
         <div className="py-12 text-center">
-          <p className="text-lg font-medium text-[#292929]">
-            Товаров пока нет
-          </p>
+          <p className="text-lg font-medium text-[#292929]">Товаров пока нет</p>
 
           <p className="mt-2 text-sm text-[#858078]">
             Добавленные товары появятся здесь.
@@ -214,20 +207,17 @@ export default function AdminProducts() {
           </Link>
         </div>
       ) : (
-
         /* Таблица товаров */
         <div className="overflow-x-auto">
           <table className="w-full min-w-[700px] text-left">
-
             <thead>
               <tr className="border-b border-[#eeeae4] text-xs uppercase tracking-wider text-[#a18b72]">
                 <th className="px-4 py-4">ID</th>
                 <th className="px-4 py-4">Товар</th>
                 <th className="px-4 py-4">Категория</th>
                 <th className="px-4 py-4">Цена</th>
-                <th className="px-4 py-4 text-right">
-                  Действия
-                </th>
+                <th className="px-4 py-4">Остатки</th>
+                <th className="px-4 py-4 text-right">Действия</th>
               </tr>
             </thead>
 
@@ -267,11 +257,39 @@ export default function AdminProducts() {
                     {formatPrice(product.price)}
                   </td>
 
+                  {/* Остатки */}
+                  <td className="px-4 py-4 text-sm text-[#625e57]">
+                    {(() => {
+                      const entries = Object.entries(product.stockBySize || {});
+                      if (!entries.length) {
+                        return <span className="text-[#c4bfb5]">—</span>;
+                      }
+                      const total = entries.reduce(
+                        (sum, [, n]) => sum + Number(n || 0),
+                        0,
+                      );
+                      return (
+                        <div>
+                          <div className="font-medium text-[#292929]">
+                            {total} шт.
+                          </div>
+                          <div className="mt-1 text-xs text-[#858078]">
+                            {entries
+                              .map(([size, n]) => `${size}: ${n}`)
+                              .join(" · ")}
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </td>
+
                   {/* Действия */}
                   <td className="whitespace-nowrap px-4 py-4 text-right">
-                    <Link to={`/admin/products/${product.id}/edit`}
+                    <Link
+                      to={`/admin/products/${product.id}/edit`}
                       aria-label={`Изменить ${product.name}`}
-                      className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-100">
+                      className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-gray-100"
+                    >
                       Изменить
                     </Link>
                     <button
@@ -281,15 +299,12 @@ export default function AdminProducts() {
                       className="rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                       aria-label={`Удалить ${product.name}`}
                     >
-                      {deletingId === product.id
-                        ? "Удаление..."
-                        : "Удалить"}
+                      {deletingId === product.id ? "Удаление..." : "Удалить"}
                     </button>
                   </td>
                 </tr>
               ))}
             </tbody>
-
           </table>
         </div>
       )}
@@ -304,7 +319,6 @@ export default function AdminProducts() {
           Повторить загрузку
         </button>
       )}
-
     </div>
   );
 }

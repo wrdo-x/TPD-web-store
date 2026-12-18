@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import api from "../api";
@@ -27,14 +26,32 @@ export default function Login() {
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
 
-      const destination = res.data.user.role === "admin" ? "/admin" : "/profile";
+      // Переносим гостевую корзину в серверную
+      try {
+        const guest = JSON.parse(localStorage.getItem("cart") || "[]");
+        if (Array.isArray(guest) && guest.length) {
+          await api.post("/cart/merge", {
+            items: guest.map(({ productId, size, quantity }) => ({
+              productId,
+              size,
+              quantity,
+            })),
+          });
+          localStorage.removeItem("cart");
+        }
+      } catch (mergeErr) {
+        console.error("cart merge failed", mergeErr);
+      }
+
+      const destination =
+        res.data.user.role === "admin" ? "/admin" : "/profile";
       navigate(destination, { replace: true });
       window.location.reload();
     } catch (err) {
       setError(
         err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Неверный email или пароль."
+          err.response?.data?.message ||
+          "Неверный email или пароль.",
       );
     } finally {
       setIsLoading(false);
@@ -46,12 +63,9 @@ export default function Login() {
 
   return (
     <main className="flex min-h-[85vh] items-center justify-center bg-[#f8f7f4] px-5 py-14">
-
       <div className="w-full max-w-[460px] rounded-xl border border-[#e9e5de] bg-white px-7 py-9 shadow-sm sm:px-10 sm:py-11">
-
         {/* Заголовок */}
         <div className="mb-8 text-center">
-
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-[#a18b72]">
             Личный кабинет
           </p>
@@ -63,7 +77,6 @@ export default function Login() {
           <p className="mt-3 text-sm leading-6 text-[#858078]">
             Войдите в свой аккаунт, чтобы продолжить покупки.
           </p>
-
         </div>
 
         {/* Ошибка */}
@@ -78,10 +91,8 @@ export default function Login() {
 
         {/* Форма */}
         <form onSubmit={handleSubmit} className="space-y-5">
-
           {/* Email */}
           <div>
-
             <label
               htmlFor="login-email"
               className="mb-2 block text-sm font-medium text-[#393630]"
@@ -99,25 +110,20 @@ export default function Login() {
               placeholder="example@mail.ru"
               className={inputClass}
             />
-
           </div>
 
           {/* Пароль */}
           <div>
-
             <div className="mb-2 flex items-center justify-between">
-
               <label
                 htmlFor="login-password"
                 className="text-sm font-medium text-[#393630]"
               >
                 Пароль
               </label>
-
             </div>
 
             <div className="relative">
-
               <input
                 id="login-password"
                 type={showPassword ? "text" : "password"}
@@ -136,9 +142,7 @@ export default function Login() {
               >
                 {showPassword ? "Скрыть" : "Показать"}
               </button>
-
             </div>
-
           </div>
 
           {/* Кнопка входа */}
@@ -149,29 +153,21 @@ export default function Login() {
           >
             {isLoading ? "Выполняется вход..." : "Войти"}
           </button>
-
         </form>
 
         {/* Регистрация */}
         <div className="mt-8 border-t border-[#eeeae4] pt-6 text-center">
-
           <p className="text-sm text-[#858078]">
-            Ещё нет аккаунта?
-            {" "}
-
+            Ещё нет аккаунта?{" "}
             <Link
               to="/register"
               className="font-medium text-[#292929] underline underline-offset-4 transition hover:text-[#a18b72]"
             >
               Зарегистрироваться
             </Link>
-
           </p>
-
         </div>
-
       </div>
-
     </main>
   );
 }

@@ -3,25 +3,21 @@ import { useNavigate, Link } from "react-router-dom";
 import api from "../api";
 
 export default function Register() {
-  // --- Состояния для ввода данных ---
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  // --- Состояния для отображения ---
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  // --- Состояния для подтверждения почты ---
-  const [step, setStep] = useState(1); // 1 - ввод данных, 2 - ввод кода
+  const [step, setStep] = useState(1);
   const [verificationCode, setVerificationCode] = useState("");
 
   const navigate = useNavigate();
 
-  // Обработчик первого шага (отправка данных)
   const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
@@ -40,7 +36,6 @@ export default function Register() {
         password,
       });
 
-      // Если успех, переключаемся на ввод кода
       setStep(2);
       setError("");
     } catch (err) {
@@ -54,7 +49,6 @@ export default function Register() {
     }
   };
 
-  // Обработчик второго шага (проверка кода)
   const handleVerify = async (e) => {
     e.preventDefault();
     setError("");
@@ -66,9 +60,25 @@ export default function Register() {
         code: verificationCode.trim(),
       });
 
-      // Сохраняем токен и данные пользователя
       localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
+
+      // Переносим гостевую корзину в серверную
+      try {
+        const guest = JSON.parse(localStorage.getItem("cart") || "[]");
+        if (Array.isArray(guest) && guest.length) {
+          await api.post("/cart/merge", {
+            items: guest.map(({ productId, size, quantity }) => ({
+              productId,
+              size,
+              quantity,
+            })),
+          });
+          localStorage.removeItem("cart");
+        }
+      } catch (mergeErr) {
+        console.error("cart merge failed", mergeErr);
+      }
 
       navigate("/profile");
       window.location.reload();
@@ -89,7 +99,6 @@ export default function Register() {
   return (
     <main className="flex min-h-[85vh] items-center justify-center bg-[#f8f7f4] px-5 py-14">
       <div className="w-full max-w-[460px] rounded-xl border border-[#e9e5de] bg-white px-7 py-9 shadow-sm sm:px-10 sm:py-11">
-        {/* Заголовок */}
         <div className="mb-8 text-center">
           <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-[#a18b72]">
             Личный кабинет
@@ -104,7 +113,6 @@ export default function Register() {
           </p>
         </div>
 
-        {/* Ошибка */}
         {error && (
           <div
             role="alert"
@@ -114,7 +122,6 @@ export default function Register() {
           </div>
         )}
 
-        {/* --- ШАГ 1: Форма регистрации --- */}
         {step === 1 && (
           <form onSubmit={handleRegister} className="space-y-5">
             <div>
@@ -221,7 +228,6 @@ export default function Register() {
           </form>
         )}
 
-        {/* --- ШАГ 2: Ввод кода подтверждения --- */}
         {step === 2 && (
           <form onSubmit={handleVerify} className="space-y-5">
             <div>
@@ -254,14 +260,13 @@ export default function Register() {
             <button
               type="button"
               onClick={() => setStep(1)}
-              className="w-full text-sm text-[#858078] hover:text-[#292929] underline"
+              className="w-full text-sm text-[#858078] underline hover:text-[#292929]"
             >
               Изменить данные
             </button>
           </form>
         )}
 
-        {/* Переход ко входу */}
         <div className="mt-8 border-t border-[#eeeae4] pt-6 text-center">
           <p className="text-sm text-[#858078]">
             Уже есть аккаунт?{" "}
