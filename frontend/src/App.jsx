@@ -1,8 +1,8 @@
-
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 
 import CartProvider from "./cart/CartProvider";
 import Cart from "./pages/Cart";
+import CheckoutPage from "./pages/CheckoutPage";
 
 import Header from "./components/Header";
 import Footer from "./components/Footer";
@@ -30,6 +30,7 @@ function App() {
               {/* Каталог товаров */}
               <Route path="/catalog" element={<Catalog />} />
               <Route path="/cart" element={<Cart />} />
+              <Route path="/checkout" element={<CheckoutPage />} />
 
               {/* Страница отдельного товара */}
               <Route path="/product/:id" element={<Product />} />
